@@ -1,0 +1,25 @@
+#################################
+# QoS Priority Script - Web First
+#################################
+
+#################################
+# 1- Mark Web Traffic
+/ip firewall mangle
+
+add chain=forward protocol=tcp port=80 action=mark-packet new-packet-mark=web priority=1 passthrough=yes comment="HTTP"
+add chain=forward protocol=tcp port=443 action=mark-packet new-packet-mark=web priority=1 passthrough=yes comment="HTTPS"
+add chain=forward protocol=udp port=53 action=mark-packet new-packet-mark=dns priority=1 passthrough=yes comment="DNS"
+
+#################################
+# 2- Queue Tree
+/queue tree
+
+# Upload Priority
+add name="UPLOAD_WEB" parent=global packet-mark=web priority=1 max-limit=0
+add name="UPLOAD_DNS" parent=global packet-mark=dns priority=1 max-limit=0
+add name="UPLOAD_OTHER" parent=global priority=8 max-limit=0
+
+# Download Priority
+add name="DOWNLOAD_WEB" parent=global packet-mark=web priority=1 max-limit=0
+add name="DOWNLOAD_DNS" parent=global packet-mark=dns priority=1 max-limit=0
+add name="DOWNLOAD_OTHER" parent=global priority=8 max-limit=0
